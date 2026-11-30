@@ -4,6 +4,7 @@ import { attachCurrentUser } from './middleware/auth';
 import { requirePartnerApiKey } from './middleware/partnerAuth';
 import { authRouter } from './routes/auth';
 import { organizerRouter } from './routes/organizer';
+import { partnerRouter } from './routes/partner';
 import { vitrineRouter } from './routes/vitrine';
 
 export function createApp() {
@@ -32,6 +33,7 @@ export function createApp() {
   app.get('/api/partner/ping', requirePartnerApiKey, (_req, res) => {
     res.json({ status: 'ok' });
   });
+  app.use('/api/partner', partnerRouter);
 
   app.use(vitrineRouter);
 
