@@ -1,8 +1,9 @@
 import express, { Request, Response, NextFunction } from 'express';
 import cookieParser from 'cookie-parser';
-import { attachCurrentUser, requireOrganizer } from './middleware/auth';
+import { attachCurrentUser } from './middleware/auth';
 import { requirePartnerApiKey } from './middleware/partnerAuth';
 import { authRouter } from './routes/auth';
+import { organizerRouter } from './routes/organizer';
 import { renderLayout } from './views/layout';
 
 export function createApp() {
@@ -26,16 +27,7 @@ export function createApp() {
   });
 
   app.use(authRouter);
-
-  app.get('/organizer', requireOrganizer, (req, res) => {
-    res.send(
-      renderLayout({
-        title: 'Área do Organizador',
-        user: req.user,
-        body: `<h1>Área do Organizador</h1><p>Em breve: gestão de eventos.</p>`,
-      })
-    );
-  });
+  app.use('/organizer', organizerRouter);
 
   app.get('/api/partner/ping', requirePartnerApiKey, (_req, res) => {
     res.json({ status: 'ok' });
