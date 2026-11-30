@@ -1,0 +1,48 @@
+{
+  "project": "catraca",
+  "updatedAt": "2026-11-30T13:05:00-03:00",
+  "features": [
+    {
+      "id": "F01-core-auth",
+      "wave": 1,
+      "status": "pending",
+      "latestReport": null
+    },
+    {
+      "id": "F02-organizer-events",
+      "wave": 2,
+      "status": "pending",
+      "latestReport": null
+    },
+    {
+      "id": "F03-reservation-gateway",
+      "wave": 2,
+      "status": "pending",
+      "latestReport": null
+    },
+    {
+      "id": "F04-vitrine-checkout",
+      "wave": 3,
+      "status": "pending",
+      "latestReport": null
+    },
+    {
+      "id": "F05-partner-api",
+      "wave": 3,
+      "status": "pending",
+      "latestReport": null
+    },
+    {
+      "id": "F06-checkin-panel",
+      "wave": 3,
+      "status": "pending",
+      "latestReport": null
+    },
+    {
+      "id": "F07-event-cancellation",
+      "wave": 4,
+      "status": "pending",
+      "latestReport": null
+    }
+  ]
+}
