@@ -4,7 +4,7 @@ import { attachCurrentUser } from './middleware/auth';
 import { requirePartnerApiKey } from './middleware/partnerAuth';
 import { authRouter } from './routes/auth';
 import { organizerRouter } from './routes/organizer';
-import { renderLayout } from './views/layout';
+import { vitrineRouter } from './routes/vitrine';
 
 export function createApp() {
   const app = express();
@@ -33,15 +33,7 @@ export function createApp() {
     res.json({ status: 'ok' });
   });
 
-  app.get('/', (req, res) => {
-    res.send(
-      renderLayout({
-        title: 'Vitrine',
-        user: req.user,
-        body: `<h1>Vitrine de Eventos</h1><p>Catraca pronta.</p>`,
-      })
-    );
-  });
+  app.use(vitrineRouter);
 
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     console.error(err);
