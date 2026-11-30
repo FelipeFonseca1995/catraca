@@ -23,20 +23,20 @@
     {
       "id": "F04-vitrine-checkout",
       "wave": 3,
-      "status": "pending",
-      "latestReport": null
+      "status": "completed",
+      "latestReport": "docs/features/F04-vitrine-checkout/reports/eval-01.md"
     },
     {
       "id": "F05-partner-api",
       "wave": 3,
-      "status": "pending",
-      "latestReport": null
+      "status": "completed",
+      "latestReport": "docs/features/F05-partner-api/reports/eval-01.md"
     },
     {
       "id": "F06-checkin-panel",
       "wave": 3,
-      "status": "pending",
-      "latestReport": null
+      "status": "completed",
+      "latestReport": "docs/features/F06-checkin-panel/reports/eval-01.md"
     },
     {
       "id": "F07-event-cancellation",

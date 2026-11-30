@@ -59,7 +59,7 @@ function main() {
       'app',
       'sh',
       '-c',
-      'npx tsc --noEmit && node --test dist/tests/*.test.js',
+      'npx tsc --noEmit && node --test --test-concurrency=1 dist/tests/*.test.js',
     ]);
   } finally {
     if (!wasDbRunning) {
