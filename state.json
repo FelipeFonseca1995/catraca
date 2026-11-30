@@ -11,14 +11,14 @@
     {
       "id": "F02-organizer-events",
       "wave": 2,
-      "status": "pending",
-      "latestReport": null
+      "status": "completed",
+      "latestReport": "docs/features/F02-organizer-events/reports/eval-01.md"
     },
     {
       "id": "F03-reservation-gateway",
       "wave": 2,
-      "status": "pending",
-      "latestReport": null
+      "status": "completed",
+      "latestReport": "docs/features/F03-reservation-gateway/reports/eval-01.md"
     },
     {
       "id": "F04-vitrine-checkout",
