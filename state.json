@@ -5,8 +5,8 @@
     {
       "id": "F01-core-auth",
       "wave": 1,
-      "status": "pending",
-      "latestReport": null
+      "status": "completed",
+      "latestReport": "docs/features/F01-core-auth/reports/eval-01.md"
     },
     {
       "id": "F02-organizer-events",
