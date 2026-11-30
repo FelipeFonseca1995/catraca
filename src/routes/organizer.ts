@@ -1,6 +1,12 @@
 import { Router } from 'express';
 import { requireOrganizer } from '../middleware/auth';
 import {
+  CheckInResult,
+  EventDashboard,
+  getEventDashboard,
+  performCheckIn,
+} from '../services/checkin';
+import {
   createEvent,
   EventRecord,
   EventServiceError,
@@ -64,10 +70,12 @@ function renderEventFormFields(values: EventFormValues): string {
 function renderManageEventPage(options: {
   user: Express.Request['user'];
   event: EventRecord;
+  dashboard: EventDashboard;
   formValues?: EventFormValues;
   errorMessage?: string;
+  checkinResult?: CheckInResult;
 }): string {
-  const { user, event, errorMessage } = options;
+  const { user, event, dashboard, errorMessage, checkinResult } = options;
   const values: EventFormValues = options.formValues ?? {
     name: event.name,
     startsAt: formatStartsAtForInput(event.startsAt),
@@ -87,6 +95,53 @@ function renderManageEventPage(options: {
       </form>
     `
     : '';
+
+  const dashboardSection = `
+    <section class="card">
+      <h2>Painel do evento</h2>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-label">Confirmados</div>
+          <div class="stat-value">${dashboard.confirmedCount}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Pendentes</div>
+          <div class="stat-value">${dashboard.pendingCount}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Check-ins</div>
+          <div class="stat-value">${dashboard.checkInsCount}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Vagas disponíveis</div>
+          <div class="stat-value">${dashboard.availableSeats}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Receita</div>
+          <div class="stat-value">${escapeHtml(formatBrl(dashboard.revenueCents))}</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Estornados</div>
+          <div class="stat-value">${dashboard.refundedCount}</div>
+        </div>
+      </div>
+    </section>
+  `;
+
+  const checkinSection = `
+    <section class="card">
+      <h2>Check-in</h2>
+      ${isCancelled ? `<div class="warning">Evento cancelado</div>` : ''}
+      ${checkinResult ? `<div class="${checkinResult.ok ? 'success' : 'error'}">${escapeHtml(checkinResult.message)}</div>` : ''}
+      <form method="POST" action="/organizer/events/${escapeHtml(event.id)}/checkin">
+        <label for="code">Código do ingresso</label>
+        <input id="code" name="code" type="text" placeholder="Ex.: ABCD1234" required />
+        <div style="margin-top:12px">
+          <button type="submit">Validar check-in</button>
+        </div>
+      </form>
+    </section>
+  `;
 
   const editSection = isCancelled
     ? `<div class="warning">Este evento foi cancelado e não pode mais ser editado ou publicado.</div>`
@@ -119,6 +174,10 @@ function renderManageEventPage(options: {
         <p><strong>URL de gestão:</strong> <code>${manageUrl}</code></p>
         ${publishSection}
       </section>
+
+      ${dashboardSection}
+
+      ${checkinSection}
 
       ${editSection}
     `,
@@ -260,10 +319,13 @@ organizerRouter.get('/events/:id', async (req, res, next) => {
       return;
     }
 
+    const dashboard = await getEventDashboard(event.id, event.capacity, event.status);
+
     res.send(
       renderManageEventPage({
         user: req.user,
         event,
+        dashboard,
       })
     );
   } catch (err) {
@@ -314,10 +376,13 @@ organizerRouter.post('/events/:id/edit', async (req, res, next) => {
         return;
       }
 
+      const dashboard = await getEventDashboard(event.id, event.capacity, event.status);
+
       res.status(err.statusCode).send(
         renderManageEventPage({
           user: req.user,
           event,
+          dashboard,
           formValues,
           errorMessage: err.message,
         })
@@ -357,11 +422,56 @@ organizerRouter.post('/events/:id/publish', async (req, res, next) => {
         return;
       }
 
+      const dashboard = await getEventDashboard(event.id, event.capacity, event.status);
+
       res.status(err.statusCode).send(
         renderManageEventPage({
           user: req.user,
           event,
+          dashboard,
           errorMessage: err.message,
+        })
+      );
+      return;
+    }
+    next(err);
+  }
+});
+
+organizerRouter.post('/events/:id/checkin', async (req, res, next) => {
+  try {
+    const rawCode = String(req.body?.code ?? '');
+    const checkinResult = await performCheckIn(req.user!.id, req.params.id, rawCode);
+
+    const event = await getOrganizerEventById(req.user!.id, req.params.id);
+    if (!event) {
+      res.status(403).send(
+        renderLayout({
+          title: 'Acesso negado',
+          user: req.user,
+          body: `<div class="error">Acesso negado a este evento.</div>`,
+        })
+      );
+      return;
+    }
+
+    const dashboard = await getEventDashboard(event.id, event.capacity, event.status);
+
+    res.status(200).send(
+      renderManageEventPage({
+        user: req.user,
+        event,
+        dashboard,
+        checkinResult,
+      })
+    );
+  } catch (err) {
+    if (err instanceof EventServiceError && err.code === 'FORBIDDEN') {
+      res.status(403).send(
+        renderLayout({
+          title: 'Acesso negado',
+          user: req.user,
+          body: `<div class="error">Acesso negado a este evento.</div>`,
         })
       );
       return;
