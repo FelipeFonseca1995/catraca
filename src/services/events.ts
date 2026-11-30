@@ -378,6 +378,60 @@ export async function publishEvent(
   });
 }
 
+export async function cancelEvent(
+  organizerId: string,
+  eventId: string
+): Promise<EventRecord> {
+  return withTransaction(async (client) => {
+    const existingResult = await client.query<EventRow>(
+      `SELECT ${EVENT_COLUMNS} FROM events WHERE id = $1 FOR UPDATE`,
+      [eventId]
+    );
+    const existing = existingResult.rows[0];
+    if (!existing || existing.organizer_id !== organizerId) {
+      throw new EventServiceError('FORBIDDEN', 403, 'Acesso negado a este evento.');
+    }
+
+    if (existing.status === 'cancelled') {
+      throw new EventServiceError(
+        'EVENT_CANCELLED',
+        409,
+        'Este evento já foi cancelado.'
+      );
+    }
+
+    if (existing.status !== 'published') {
+      throw new EventServiceError(
+        'VALIDATION_ERROR',
+        400,
+        'Apenas eventos publicados podem ser cancelados.'
+      );
+    }
+
+    const updated = await client.query<EventRow>(
+      `UPDATE events
+       SET status = 'cancelled', updated_at = NOW()
+       WHERE id = $1
+       RETURNING ${EVENT_COLUMNS}`,
+      [eventId]
+    );
+
+    await client.query(
+      `UPDATE tickets
+       SET status = CASE
+             WHEN status = 'confirmed' THEN 'refunded'
+             WHEN status = 'pending' THEN 'cancelled'
+             ELSE status
+           END,
+           updated_at = NOW()
+       WHERE event_id = $1 AND status IN ('confirmed', 'pending')`,
+      [eventId]
+    );
+
+    return mapEventRow(updated.rows[0]);
+  });
+}
+
 export async function listOrganizerEvents(organizerId: string): Promise<EventRecord[]> {
   const result = await pool.query<EventRow>(
     `SELECT ${EVENT_COLUMNS}

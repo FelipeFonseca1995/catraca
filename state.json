@@ -1,6 +1,6 @@
 {
   "project": "catraca",
-  "updatedAt": "2026-11-30T13:05:00-03:00",
+  "updatedAt": "2026-11-30T13:45:00-03:00",
   "features": [
     {
       "id": "F01-core-auth",
@@ -41,8 +41,8 @@
     {
       "id": "F07-event-cancellation",
       "wave": 4,
-      "status": "pending",
-      "latestReport": null
+      "status": "completed",
+      "latestReport": "docs/features/F07-event-cancellation/reports/eval-01.md"
     }
   ]
 }

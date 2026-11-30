@@ -7,6 +7,7 @@ import {
   performCheckIn,
 } from '../services/checkin';
 import {
+  cancelEvent,
   createEvent,
   EventRecord,
   EventServiceError,
@@ -96,6 +97,15 @@ function renderManageEventPage(options: {
     `
     : '';
 
+  const cancelSection =
+    event.status === 'published'
+      ? `
+      <form method="POST" action="/organizer/events/${escapeHtml(event.id)}/cancel" style="margin-top:12px">
+        <button type="submit" class="danger">Cancelar evento</button>
+      </form>
+    `
+      : '';
+
   const dashboardSection = `
     <section class="card">
       <h2>Painel do evento</h2>
@@ -173,6 +183,7 @@ function renderManageEventPage(options: {
         <p><strong>Preço:</strong> ${escapeHtml(formatBrl(event.priceCents))}</p>
         <p><strong>URL de gestão:</strong> <code>${manageUrl}</code></p>
         ${publishSection}
+        ${cancelSection}
       </section>
 
       ${dashboardSection}
@@ -472,6 +483,55 @@ organizerRouter.post('/events/:id/checkin', async (req, res, next) => {
           title: 'Acesso negado',
           user: req.user,
           body: `<div class="error">Acesso negado a este evento.</div>`,
+        })
+      );
+      return;
+    }
+    next(err);
+  }
+});
+
+organizerRouter.post('/events/:id/cancel', async (req, res, next) => {
+  try {
+    const cancelled = await cancelEvent(req.user!.id, req.params.id);
+    res.redirect(303, `/organizer/events/${cancelled.id}`);
+  } catch (err) {
+    if (err instanceof EventServiceError) {
+      if (err.code === 'FORBIDDEN') {
+        res.status(403).send(
+          renderLayout({
+            title: 'Acesso negado',
+            user: req.user,
+            body: `<div class="error">Acesso negado a este evento.</div>`,
+          })
+        );
+        return;
+      }
+
+      const event = await getOrganizerEventById(req.user!.id, req.params.id);
+      if (!event) {
+        res.status(403).send(
+          renderLayout({
+            title: 'Acesso negado',
+            user: req.user,
+            body: `<div class="error">Acesso negado a este evento.</div>`,
+          })
+        );
+        return;
+      }
+
+      const dashboard = await getEventDashboard(
+        event.id,
+        event.capacity,
+        event.status
+      );
+
+      res.status(err.statusCode).send(
+        renderManageEventPage({
+          user: req.user,
+          event,
+          dashboard,
+          errorMessage: err.message,
         })
       );
       return;
