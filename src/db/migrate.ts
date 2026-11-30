@@ -9,8 +9,18 @@ export async function runMigrations(): Promise<void> {
     .filter((f) => f.endsWith('.sql'))
     .sort();
 
-  for (const file of files) {
-    const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
-    await pool.query(sql);
+  const client = await pool.connect();
+  try {
+    await client.query('SELECT pg_advisory_lock(839201)');
+    try {
+      for (const file of files) {
+        const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
+        await client.query(sql);
+      }
+    } finally {
+      await client.query('SELECT pg_advisory_unlock(839201)');
+    }
+  } finally {
+    client.release();
   }
 }
